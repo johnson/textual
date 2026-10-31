@@ -1,7 +1,14 @@
 import SwiftUI
-private import SwiftUIMath
 
 /// Properties that control how Textual renders math expressions.
+///
+/// The math engine is RaTeX (pure-Rust KaTeX-compatible typesetter), which
+/// always typesets with the bundled KaTeX font set (19 faces) plus a system
+/// Unicode fallback for out-of-glyph-set characters (CJK, emoji).
+/// ``FontName`` is therefore no longer a live selector: the raw values below
+/// are kept as stable identifiers for source compatibility, but the engine
+/// does not switch font families based on them. ``fontScale`` and
+/// ``textAlignment`` remain fully functional.
 public struct MathProperties: Sendable, Hashable {
   public struct FontName: Hashable, Sendable, RawRepresentable, ExpressibleByStringLiteral {
     public let rawValue: String
@@ -16,6 +23,9 @@ public struct MathProperties: Sendable, Hashable {
   }
 
   /// The math font family to use.
+  ///
+  /// Retained for API compatibility; the RaTeX engine renders with the KaTeX
+  /// font set regardless of this value.
   public var fontName: FontName
 
   /// Scales the math font relative to the surrounding text.
@@ -36,18 +46,20 @@ public struct MathProperties: Sendable, Hashable {
 }
 
 extension MathProperties.FontName {
-  public static let latinModern: Self = .init(rawValue: Math.Font.Name.latinModern.rawValue)
-  public static let kpMathLight: Self = .init(rawValue: Math.Font.Name.kpMathLight.rawValue)
-  public static let kpMathSans: Self = .init(rawValue: Math.Font.Name.kpMathSans.rawValue)
-  public static let xits: Self = .init(rawValue: Math.Font.Name.xits.rawValue)
-  public static let termes: Self = .init(rawValue: Math.Font.Name.termes.rawValue)
-  public static let asana: Self = .init(rawValue: Math.Font.Name.asana.rawValue)
-  public static let euler: Self = .init(rawValue: Math.Font.Name.euler.rawValue)
-  public static let fira: Self = .init(rawValue: Math.Font.Name.fira.rawValue)
-  public static let notoSans: Self = .init(rawValue: Math.Font.Name.notoSans.rawValue)
-  public static let libertinus: Self = .init(rawValue: Math.Font.Name.libertinus.rawValue)
-  public static let garamond: Self = .init(rawValue: Math.Font.Name.garamond.rawValue)
-  public static let leteSans: Self = .init(rawValue: Math.Font.Name.leteSans.rawValue)
+  /// Historical values carried over from the SwiftUIMath-backed implementation
+  /// (kept so existing call sites compile; the RaTeX engine ignores them).
+  public static let latinModern: Self = .init(rawValue: "latin-modern")
+  public static let kpMathLight: Self = .init(rawValue: "kp-math-light")
+  public static let kpMathSans: Self = .init(rawValue: "kp-math-sans")
+  public static let xits: Self = .init(rawValue: "xits")
+  public static let termes: Self = .init(rawValue: "termes")
+  public static let asana: Self = .init(rawValue: "asana-math")
+  public static let euler: Self = .init(rawValue: "euler-math")
+  public static let fira: Self = .init(rawValue: "fira")
+  public static let notoSans: Self = .init(rawValue: "noto-sans-math")
+  public static let libertinus: Self = .init(rawValue: "libertinus")
+  public static let garamond: Self = .init(rawValue: "garamond-math")
+  public static let leteSans: Self = .init(rawValue: "lete-sans-math")
 }
 
 extension EnvironmentValues {

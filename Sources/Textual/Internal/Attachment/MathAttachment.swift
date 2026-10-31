@@ -1,6 +1,20 @@
 import SwiftUI
-@_spi(Textual) private import SwiftUIMath
+import RaTeX
 
+/// Attachment that renders a LaTeX math expression with the RaTeX engine
+/// (pure-Rust KaTeX-compatible typesetter: `RaTeXEngine.parse` → `DisplayList`,
+/// drawn via `RaTeXRenderer` in ``RaTeXMathView``).
+///
+/// Sizing contract (mirrors the previous SwiftUIMath implementation):
+/// - `sizeThatFits` returns the typeset formula size in points
+///   (`DisplayList.width/height/depth` are em units × font size).
+/// - `baselineOffset` is the negative depth below the baseline, so the
+///   attachment sits on the same baseline as surrounding text.
+///
+/// The `DisplayList` is shared through ``RaTeXMathCache``: geometry is
+/// color-independent (cached by latex + style + fontSize), while the drawable
+/// list is cached additionally by the resolved color (RaTeX bakes the default
+/// color into the layout at parse time).
 struct MathAttachment: Attachment {
   enum DisplayStyle: Sendable {
     case inline
@@ -29,65 +43,18 @@ struct MathAttachment: Attachment {
   }
 
   var body: some View {
-    MathView(latex: latex, style: displayStyle)
+    RaTeXMathView(latex: latex, style: displayStyle)
   }
 
   func baselineOffset(in environment: TextEnvironmentValues) -> CGFloat {
-    -typographicBounds(in: environment).descent
+    let fontSize = FontScaled(environment.mathProperties.fontScale).resolve(in: environment)
+    let metrics = RaTeXMathCache.shared.metrics(for: latex, style: displayStyle, fontSize: fontSize)
+    return -metrics.depth
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, in environment: TextEnvironmentValues) -> CGSize {
-    typographicBounds(fitting: proposal, in: environment).size
-  }
-
-  private func typographicBounds(
-    fitting proposal: ProposedViewSize = .unspecified,
-    in environment: TextEnvironmentValues
-  ) -> Math.TypographicBounds {
-    Math.typographicBounds(
-      for: latex,
-      fitting: proposal,
-      font: .init(
-        name: .init(environment.mathProperties.fontName),
-        size: FontScaled(environment.mathProperties.fontScale).resolve(in: environment)
-      ),
-      style: .init(displayStyle)
-    )
-  }
-}
-
-private struct MathView: View {
-  @Environment(\.textEnvironment) private var environment
-
-  let latex: String
-  let style: MathAttachment.DisplayStyle
-
-  var body: some View {
-    Math(latex)
-      .mathFont(
-        .init(
-          name: .init(environment.mathProperties.fontName),
-          size: FontScaled(environment.mathProperties.fontScale).resolve(in: environment)
-        )
-      )
-      .mathTypesettingStyle(.init(style))
-      .mathRenderingMode(.monochrome)
-  }
-}
-
-extension Math.Font.Name {
-  fileprivate init(_ fontName: MathProperties.FontName) {
-    self.init(rawValue: fontName.rawValue)
-  }
-}
-
-extension Math.TypesettingStyle {
-  fileprivate init(_ style: MathAttachment.DisplayStyle) {
-    switch style {
-    case .inline:
-      self = .text
-    case .block:
-      self = .display
-    }
+    let fontSize = FontScaled(environment.mathProperties.fontScale).resolve(in: environment)
+    let metrics = RaTeXMathCache.shared.metrics(for: latex, style: displayStyle, fontSize: fontSize)
+    return CGSize(width: metrics.width, height: metrics.totalHeight)
   }
 }

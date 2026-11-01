@@ -9,31 +9,37 @@ extension StructuredText {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
-      configuration.label
-        .textual.tableCellSpacing(horizontal: Self.borderWidth, vertical: Self.borderWidth)
-        .textual.blockSpacing(.init(top: 0, bottom: 16))
-        .textual.tableBackground { layout in
-          Canvas { context, _ in
-            for bounds in layout.evenRowBounds {
-              context.fill(
-                Path(bounds.integral),
-                with: .style(DynamicColor.gitHubSecondaryBackground)
-              )
+      // Wrap in `Overflow` so a wide table keeps its natural column widths and
+      // scrolls horizontally instead of squeezing cells. `Overflow` (not a raw
+      // ScrollView) also registers the gesture-exclusion frame so the pan is
+      // not stolen by the text-selection overlay.
+      Overflow {
+        configuration.label
+          .textual.tableBackground { layout in
+            Canvas { context, _ in
+              for bounds in layout.evenRowBounds {
+                context.fill(
+                  Path(bounds.integral),
+                  with: .style(DynamicColor.gitHubSecondaryBackground)
+                )
+              }
             }
           }
-        }
-        .textual.tableOverlay { layout in
-          Canvas { context, _ in
-            for divider in layout.dividers() {
-              context.fill(
-                Path(divider),
-                with: .style(DynamicColor.gitHubBorder)
-              )
+          .textual.tableOverlay { layout in
+            Canvas { context, _ in
+              for divider in layout.dividers() {
+                context.fill(
+                  Path(divider),
+                  with: .style(DynamicColor.gitHubBorder)
+                )
+              }
             }
           }
-        }
-        .padding(Self.borderWidth)
-        .border(DynamicColor.gitHubBorder, width: Self.borderWidth)
+          .padding(Self.borderWidth)
+          .border(DynamicColor.gitHubBorder, width: Self.borderWidth)
+      }
+      .textual.tableCellSpacing(horizontal: Self.borderWidth, vertical: Self.borderWidth)
+      .textual.blockSpacing(.init(top: 0, bottom: 16))
     }
   }
 }

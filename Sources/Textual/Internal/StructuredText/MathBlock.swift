@@ -22,10 +22,22 @@ extension StructuredText {
         .layoutValue(key: BlockAlignmentKey.self, value: mathProperties.textAlignment)
     }
 
+    @ViewBuilder
     private var label: some View {
-      WithInlineStyle(AttributedString(content)) {
-        TextFragment($0)
+      // Display math is a single block-style attachment (see `isMathBlock`).
+      // Render it as a live, horizontally scrollable view rather than a text
+      // attachment so wide formulas can be panned on narrow screens.
+      if let math = mathAttachment {
+        ScrollableMathBlock(latex: math.latex, style: math.displayStyle)
+      } else {
+        WithInlineStyle(AttributedString(content)) {
+          TextFragment($0)
+        }
       }
+    }
+
+    private var mathAttachment: MathAttachment? {
+      content.attachments().first?.base as? MathAttachment
     }
 
     private var indentationLevel: Int {

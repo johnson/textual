@@ -5,17 +5,12 @@ extension StructuredText {
     @Environment(\.paragraphStyle) private var paragraphStyle
     @Environment(\.mathProperties) private var mathProperties
 
-    private let content: AttributedString
     private let indentationLevel: Int
 
     init(_ content: AttributedSubstring) {
       let latex = String(content.characters[...])
         .trimmingCharacters(in: .whitespacesAndNewlines)
-      let attachment = MathAttachment(latex: latex, style: .block)
-      self.content = AttributedString(
-        "\u{FFFC}",
-        attributes: AttributeContainer().attachment(.init(attachment))
-      )
+      self.latex = latex
       self.indentationLevel = content.presentationIntent?.indentationLevel ?? 0
     }
 
@@ -31,9 +26,11 @@ extension StructuredText {
     }
 
     private var label: some View {
-      WithInlineStyle(content) {
-        TextFragment($0)
-      }
+      // ```math fenced blocks: render the formula as a live, horizontally
+      // scrollable view so wide formulas can be panned on narrow screens.
+      ScrollableMathBlock(latex: latex, style: .block)
     }
+
+    private let latex: String
   }
 }

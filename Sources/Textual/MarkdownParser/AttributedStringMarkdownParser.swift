@@ -23,14 +23,26 @@ public struct AttributedStringMarkdownParser: MarkupParser {
   }
 
   public func attributedString(for input: String) throws -> AttributedString {
-    try processor.expand(
+    // Math regions are captured from the raw source before Foundation parses
+    // it: the post-parse tokenizer would see run text that already went
+    // through CommonMark backslash-escape handling, which eats the backslash
+    // of `\,` `\;` `\:` `\!` and halves the `\\` matrix row separator. See
+    // MathRegionScanner for the details.
+    let regions = processor.hasMathExtension ? MathRegionScanner.regions(in: input) : []
+    let parsedInput =
+      regions.isEmpty ? input : MathRegionScanner.protecting(input, regions: regions)
+
+    let parsed = try processor.expand(
       AttributedString(
-        markdown: input,
+        markdown: parsedInput,
         including: \.textual,
         options: options,
         baseURL: baseURL
       )
     )
+
+    guard !regions.isEmpty else { return parsed }
+    return MathPlaceholderExpander.expand(parsed, regions: regions)
   }
 }
 

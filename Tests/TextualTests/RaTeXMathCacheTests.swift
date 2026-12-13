@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import RaTeX
 import Testing
+
 @testable import Textual
 
 /// Engine-level smoke tests for the RaTeX math pipeline: the 67-formula corpus
@@ -64,7 +65,7 @@ struct RaTeXMathCacheTests {
     let cache = RaTeXMathCache.shared
     var failures: [String] = []
     for latex in validDisplay {
-      let metrics = cache.metrics(for: latex, style: .display, fontSize: 16)
+      let metrics = cache.metrics(for: latex, style: .block, fontSize: 16)
       guard metrics.width > 0, metrics.height > 0 else {
         failures.append(latex)
         continue
@@ -77,9 +78,11 @@ struct RaTeXMathCacheTests {
   @Test("display formulas are taller than the same content inline")
   func displayIsTallerThanInline() {
     let cache = RaTeXMathCache.shared
-    let latex = "a = b + c"
+    // A flat expression like `a = b + c` measures identically in both styles;
+    // a fraction is the canonical structure that display style renders taller.
+    let latex = "\\frac{a}{b}"
     let inline = cache.metrics(for: latex, style: .inline, fontSize: 16)
-    let display = cache.metrics(for: latex, style: .display, fontSize: 16)
+    let display = cache.metrics(for: latex, style: .block, fontSize: 16)
     #expect(display.height > inline.height)
   }
 

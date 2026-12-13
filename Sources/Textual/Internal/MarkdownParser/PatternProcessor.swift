@@ -21,6 +21,18 @@ extension AttributedStringMarkdownParser {
       self.tokenizer = PatternTokenizer(patterns: syntaxExtensions.flatMap(\.patterns))
     }
 
+    /// Whether any extension carries the math patterns. When true,
+    /// ``AttributedStringMarkdownParser`` captures math regions from the raw
+    /// source (see ``MathRegionScanner``) instead of relying on the
+    /// post-parse `$…$` patterns alone.
+    var hasMathExtension: Bool {
+      syntaxExtensions.contains { candidate in
+        candidate.patterns.contains { pattern in
+          pattern.tokenType == .mathInline || pattern.tokenType == .mathBlock
+        }
+      }
+    }
+
     func expand(_ attributedString: AttributedString) throws -> AttributedString {
       guard !syntaxExtensions.isEmpty else {
         return attributedString

@@ -130,7 +130,7 @@ enum MathRegionScanner {
           atLineStart = false
           continue
         }
-        // No closing delimiter: literal dollar, move on.
+      // No closing delimiter: literal dollar, move on.
 
       default:
         break
@@ -182,7 +182,7 @@ enum MathRegionScanner {
     while idx < end {
       let ch = input[idx]
       if ch == "\n" {
-        return nil // inline math never spans lines
+        return nil  // inline math never spans lines
       }
       if ch == "\\" {
         let next = input.index(after: idx)
@@ -193,7 +193,7 @@ enum MathRegionScanner {
         }
       }
       if ch == "$" {
-        guard hasContent else { return nil } // `$…$` with empty content
+        guard hasContent else { return nil }  // `$…$` with empty content
         let latex = String(input[contentStart..<idx])
         return MathRegion(
           range: open..<input.index(after: idx), latex: latex, isBlock: false)
@@ -240,8 +240,8 @@ enum MathRegionScanner {
       while lineStart < end, input[lineStart] != "\n" {
         lineStart = input.index(after: lineStart)
       }
-      guard lineStart < end else { return end } // unclosed fence
-      var probe = input.index(after: lineStart) // past the '\n'
+      guard lineStart < end else { return end }  // unclosed fence
+      var probe = input.index(after: lineStart)  // past the '\n'
       while probe < end {
         let ch = input[probe]
         if ch == ">" || ch == " " || ch == "\t" {

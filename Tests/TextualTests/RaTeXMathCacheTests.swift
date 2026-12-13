@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import RaTeX
 import Testing
+
 @testable import Textual
 
 /// Engine-level smoke tests for the RaTeX math pipeline: the 67-formula corpus
